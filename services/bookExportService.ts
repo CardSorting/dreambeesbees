@@ -1,29 +1,21 @@
 
 import { Story } from '../types';
-import { generatePageImage } from './geminiService';
-import { getStylePromptModifier } from '../data/styles/registry';
 import { drawBookPage, drawSocialSlide, CANVAS_SIZE } from '../utils/canvasRenderer';
 import JSZip from 'jszip';
 import { jsPDF } from 'jspdf';
 
-// Helper to load or generate image
+// Helper to load image if exists, otherwise null
 const loadOrGenerateImage = async (
     story: Story, 
     pageIndex: number, 
     styleModifier: string
 ): Promise<HTMLImageElement | null> => {
     const page = story.pages[pageIndex];
-    let base64Data = page.imageData;
+    const base64Data = page.imageData;
 
     if (!base64Data) {
-        // Fallback: Generate on the fly if missing (shouldn't happen often if user viewed book)
-        try {
-            base64Data = await generatePageImage(page.imagePrompt, styleModifier);
-            page.imageData = base64Data; // Cache it
-        } catch (e) {
-            console.error(`Failed to export image for page ${pageIndex}`, e);
-            return null;
-        }
+        // Image generation is disabled. Return null.
+        return null;
     }
 
     return new Promise((resolve) => {
@@ -40,13 +32,10 @@ export const exportStoryToZip = async (
     onProgress: (percent: number) => void
 ): Promise<Blob> => {
     const zip = new JSZip();
-    const styleModifier = getStylePromptModifier(story.styleIds);
+    // We keep style modifier just in case, though mostly unused now
+    const styleModifier = ""; 
     
     // PDF Setup (A4-ish but 3:4 ratio)
-    // 3:4 ratio. 1200x1600pts is big. Let's use points.
-    // A4 is 595.28 x 841.89 (1:1.41)
-    // We want 3:4 (0.75). A4 is 0.70. Close enough, but let's stick to custom size to match canvas.
-    // Width: 600pt, Height: 800pt
     const pdf = new jsPDF({
         orientation: 'p',
         unit: 'pt',
@@ -68,17 +57,21 @@ export const exportStoryToZip = async (
 
     if (!slideCtx || !bookCtx) throw new Error("Canvas context failed");
 
-    // Title Page for PDF
-    // TODO: Add a fancy title page? For now, we start with page 1.
-
     const total = story.pages.length;
 
     for (let i = 0; i < total; i++) {
         const page = story.pages[i];
         
-        // 1. Load Image
+        // 1. Load Image (Will be null now as generation is disabled)
         const img = await loadOrGenerateImage(story, i, styleModifier);
-        if (!img) continue;
+        
+        // Even without an image, we can try to render the text part if the renderer supports null img?
+        // The draw functions assume an image usually, but let's try.
+        if (!img) {
+            // If strictly no image generation, the export might be empty or just text.
+            // For now, we continue, but this feature is largely effectively disabled.
+            continue; 
+        }
 
         // 2. Generate Social Slide (1:1)
         drawSocialSlide(slideCtx, page, img);

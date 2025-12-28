@@ -1,5 +1,5 @@
 {
   "name": "Storybook Weaver",
-  "description": "Transform your essays into enchanting illustrated storybooks using Gemini 3 Flash and Nano Banana.",
+  "description": "Transform your essays into enchanting storybooks with detailed image prompts using Gemini 3 Flash.",
   "requestFramePermissions": []
 }

@@ -1,22 +1,19 @@
 
 import { Story } from "../types";
-import { generatePageImage } from "./geminiService";
-import { getCachedResource, writeResource } from "../utils/resourceCache";
-import { getStylePromptModifier } from "../data/styles/registry";
+import { getCachedResource } from "../utils/resourceCache";
 
 /**
  * Manages lazy loading and caching of images for the video renderer.
- * Ensures we don't hold 200+ high-res images in memory at once.
+ * 
+ * NOTE: Image generation is currently disabled. This service acts as a placeholder
+ * or serves cached images if they somehow exist.
  */
 export class ImageBufferService {
   private cache = new Map<number, HTMLImageElement>();
   private pending = new Map<number, Promise<HTMLImageElement | null>>();
-  private styleModifier: string;
   private readonly WINDOW_SIZE = 4; // Number of images to look ahead
 
-  constructor(private story: Story) {
-    this.styleModifier = getStylePromptModifier(story.styleIds);
-  }
+  constructor(private story: Story) {}
 
   /**
    * Retrieves an image for a specific page index.
@@ -63,28 +60,12 @@ export class ImageBufferService {
 
   private async loadImageInternal(index: number): Promise<HTMLImageElement | null> {
     const page = this.story.pages[index];
-    let imageData = page.imageData;
+    const imageData = page.imageData;
 
-    // If data is missing in the story object, check global cache or generate
+    // We no longer generate images. We only serve if already present (unlikely).
     if (!imageData) {
-       const cacheKey = `img-${index}-${page.imagePrompt.substring(0, 32)}`;
-       imageData = getCachedResource(cacheKey);
-
-       if (!imageData) {
-         try {
-           // On-demand generation
-           // console.log(`Buffer: Generating image for page ${index}`);
-           imageData = await generatePageImage(page.imagePrompt, this.styleModifier);
-           writeResource(cacheKey, imageData);
-           page.imageData = imageData; // Update story ref
-         } catch (e) {
-           console.error(`Failed to generate image for page ${index}`, e);
-           return null;
-         }
-       }
+       return null;
     }
-
-    if (!imageData) return null;
 
     return new Promise((resolve) => {
       const img = new Image();
@@ -109,8 +90,7 @@ export class ImageBufferService {
 
   private cleanup(currentIndex: number) {
     for (const key of this.cache.keys()) {
-      // Keep a small buffer behind the current index (e.g., for crossfades or rapid reverses)
-      // Remove anything older than index - 2 or further ahead than index + WINDOW + 2
+      // Keep a small buffer behind the current index
       if (key < currentIndex - 2 || key > currentIndex + this.WINDOW_SIZE + 2) {
         this.cache.delete(key);
       }
