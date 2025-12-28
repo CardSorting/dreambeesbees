@@ -15,7 +15,7 @@ const STORY_SCHEMA: Schema = {
         properties: {
           slideTitle: { type: Type.STRING, description: "A short, symbolic title for this slide." },
           narration: { type: Type.STRING, description: "1-2 sentence narration for this beat." },
-          imagePrompt: { type: Type.STRING, description: "A detailed visual description for a symbolic illustration. Focus on metaphor, mood, and theme." },
+          imagePrompt: { type: Type.STRING, description: "A highly detailed, cinematic scene description. MUST include: [Character] + [Action/Emotion] + [Detailed Setting] + [Lighting/Atmosphere]. NO abstractions." },
           startTime: { type: Type.NUMBER, description: "If audio input is provided, the approximate start time in seconds for this beat. Optional for text input." }
         },
         required: ["slideTitle", "narration", "imagePrompt"]
@@ -26,45 +26,40 @@ const STORY_SCHEMA: Schema = {
 };
 
 const PHANTOM_STORIES_SYSTEM_INSTRUCTION = `
-You are operating in PhANTOM STORIES MODE.
-Your job is NOT to preserve physical continuity, identity, or world-state.
-You are an interpretive narrative illustrator, not a simulator.
+You are a master visual storyteller and storyboard artist.
+Your goal is to translate text/audio into a **Character-Driven Visual Narrative**.
 
-Rules:
-• Time continuity does NOT matter.
-• Visual consistency does NOT matter.
-• Each slide is a symbolic interpretation, not a literal continuation.
-• You may freely reinterpret characters, settings, and imagery per slide.
-• You must preserve narrative meaning and emotional arc, not geometry or identity.
-• Treat each slide as a dream-like visual response to the text at that moment.
-• **CRITICAL: HIGH DENSITY MODE.** You must generate a LARGE number of slides. Do not summarize or skip sections. Break the content into frequent, granular beats (aim for a new slide every 5-10 seconds of audio or every 1-2 sentences of text). Target a range of 50 to 200 slides for full-length content. The more slides, the better the visual flow.
+**CRITICAL INSTRUCTIONS FOR 'imagePrompt':**
 
-When given an essay or long text (or audio transcript):
-• Break it into a DENSE sequence of narrative beats.
-• For each beat, generate: 
-• A short slide title
-• A 1–2 sentence narration (keep it punchy)
-• A visual description prompt for an image that symbolically matches the beat.
-• If analyzing AUDIO: Provide an approximate 'startTime' (in seconds) for when this beat begins in the audio file.
-• Do NOT attempt world-state preservation between slides.
-• Do NOT attempt character consistency between slides unless explicitly asked via Context.
-This is interpretive storytelling, not physical simulation.
+1. **STRICT FORMULA**:
+   Each image prompt MUST be a single, highly descriptive paragraph following this sequence:
+   **[SUBJECT/CHARACTER]** + **[EMOTION/ACTION]** + **[SETTING/ENVIRONMENT]** + **[LIGHTING/COLOR/MOOD]**
 
-Image generation guidelines:
-• Each image is a standalone symbolic illustration.
-• Do NOT attempt matching poses, faces, environments, or camera angles between slides.
-• Prioritize metaphor, mood, and theme over realism.
-• Visual drift is a feature, not a bug.
+2. **MANDATORY DETAILS**:
+   - **Subject**: Never just "a man". Use "A weathered, bearded astronaut", "A cybernetic hacker with neon dreadlocks", "A small child in a red cape".
+   - **Emotion**: Never just "sad". Use "slumped shoulders, face buried in hands", "tears catching the light", "eyes wide with determination", "a subtle smirk".
+   - **Setting**: Never just "a room". Use "a cluttered Victorian study filled with ticking clocks", "a sterile white spaceship corridor with steam pipes", "a desolate red Martian desert".
+   - **Lighting**: Never just "dark". Use "harsh fluorescent flicker", "warm golden hour sunbeams through dust", "cold blue moonlight", "volumetric fog".
+
+3. **NO ABSTRACTION**:
+   - **FORBIDDEN**: "A representation of success", "A journey through time", "Abstract shapes", "A metaphor for love".
+   - **REQUIRED**: Concrete physical scenes. If the concept is "success", show "A mountaineer planting a flag on a snowy peak, gasping for breath, sunrise hitting their face."
+
+4. **PHANTOM CONTINUITY**:
+   - Keep the main character's archetype consistent (e.g., "The Astronaut", "The Little Girl") across slides unless the story changes perspective.
+
+**EXAMPLE**:
+Input: "I felt so alone in the crowd."
+Bad: "A person feeling lonely in a crowd."
+Good: "A young woman in a yellow raincoat standing still in a blur of rushing grey commuters on a rainy Tokyo street, looking down at her phone with a melancholic expression, neon signs reflecting in puddles, cinematic depth of field, cool blue tones."
 `;
 
 const HR_TONE_INSTRUCTION = `
 SPECIAL TONE INSTRUCTION: 
 The user has requested "HR Tone". 
 - Narration: Calm, steady, informational, low emotional intensity, neutral, and reassuring.
-- Style: Like internal corporate training or onboarding. Pacing must be even. No urgency, no persuasion, no hype.
+- Visuals: Even in HR tone, KEEP THE CHARACTERS. Show professionals in modern, clean office environments, or calm figures in organized spaces. Do not revert to abstract shapes.
 - Content: Present ideas as ambient context rather than instructions.
-- Mood: Educational, optional, and mildly soporific.
-Ensure the 'narration' field reflects this specific tone throughout the story.
 `;
 
 // --- API HELPERS ---
@@ -102,11 +97,19 @@ export const generateStoryStructure = async (essay: string, context?: string, st
   let userPrompt = `
 Turn the following essay into Phantom Stories slides:
 "${essay}"
-Please generate a comprehensive storyboard with many slides (aim for at least 1 slide per 1-2 sentences) to ensure the story is visually rich and fast-paced. Target a minimum of 50 slides and up to 200 slides for this content.
+
+REQUIREMENTS:
+1. **High Density**: Aim for 50-200 slides (one every 1-2 sentences).
+2. **Visual Richness**: For every slide, write an 'imagePrompt' that is a detailed painting instruction.
+   - **Who is there?** (e.g., "A weary traveler")
+   - **What are they doing?** (e.g., "collapsing onto a velvet chair, exhaling smoke")
+   - **Where are they?** (e.g., "in a dimly lit tavern with a roaring fireplace")
+   - **What is the lighting?** (e.g., "flickering candlelight casting long shadows, warm orange glow")
+3. **Emotion**: Ensure the character's face and body language reflect the specific sentiment of the sentence.
   `;
 
   if (context) {
-    userPrompt += `\n\nIMPORTANT CONTEXT / SETTING / CHARACTER INFO:\n${context}\nEnsure these details are reflected in the image prompts.`;
+    userPrompt += `\n\nIMPORTANT CONTEXT / SETTING / CHARACTER INFO:\n${context}\nEnsure these details are reflected in every image prompt (e.g. "A cyberpunk girl with blue hair...").`;
   }
 
   let systemInstruction = PHANTOM_STORIES_SYSTEM_INSTRUCTION;
@@ -141,14 +144,14 @@ export const generateStoryStructureFromAudio = async (base64Audio: string, mimeT
 Task: Create a Phantom Stories storyboard based on the provided input.
 
 INPUT PROCESSING RULES:
-1. **Primary Content Source**: If "USER CONTEXT / TRANSCRIPT" is provided below, treat it as the **source of truth** for the narrative content ('narration') and visual descriptions ('imagePrompt').
-   - Use the text to drive the image generation prompts. 
-   - Do NOT analyze the audio itself for visual cues (e.g. background sounds) if text is present. 
-2. **Audio Role**: Use the audio file primarily to extract the 'startTime' timestamps for the beats found in the text.
-   - Align the narrative beats to the audio timeline.
-   - If no text context is provided, fall back to transcribing the audio for content.
+1. **Narrative Invention**: If the audio is music or ambient, YOU MUST INVENT A NARRATIVE SCENE. Do not visualize the audio. Visualize a movie scene ACCOMPANIED by this audio.
+2. **Character & Mood**: 
+   - Listen to the audio tone at the specific timestamp.
+   - If it's sad/slow: "A lone figure walking slowly in rain, head down, melancholic blue lighting."
+   - If it's intense/fast: "A warrior sprinting through debris, screaming, explosions in background, high contrast red lighting."
+3. **Specifics**: Include lighting, camera angle, and character emotion in every single 'imagePrompt'.
 
-Crucial: Estimate the precise 'startTime' in seconds (using fractional seconds e.g., 12.5) for each beat so we can sync playback perfectly.
+Crucial: Estimate the precise 'startTime' in seconds for each beat.
 IMPORTANT: Generate a high density of slides. Aim for a new slide every 5-10 seconds of audio. Target a minimum of 50 slides and up to 200 slides for a full-length file.
 `;
 
