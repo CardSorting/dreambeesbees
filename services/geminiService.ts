@@ -91,7 +91,7 @@ export const openApiKeySelection = async (): Promise<void> => {
 
 /**
  * Generates the story structure (text breakdown and image prompts) from the essay text.
- * Uses 'gemini-3-pro-preview' for advanced reasoning and creative writing.
+ * Uses 'gemini-3-flash-preview' for fast and efficient text reasoning.
  */
 export const generateStoryStructure = async (essay: string, context?: string, styleIds?: string[]): Promise<Story> => {
   const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
@@ -138,7 +138,7 @@ REQUIREMENTS:
   }
 
   const response = await ai.models.generateContent({
-    model: 'gemini-3-pro-preview',
+    model: 'gemini-3-flash-preview',
     contents: userPrompt,
     config: {
       systemInstruction: systemInstruction,
@@ -153,7 +153,7 @@ REQUIREMENTS:
 
 /**
  * Generates the story structure from an audio file.
- * Uses 'gemini-3-pro-preview' for multimodal reasoning.
+ * Uses 'gemini-3-flash-preview' for multimodal reasoning.
  */
 export const generateStoryStructureFromAudio = async (base64Audio: string, mimeType: string, context?: string, styleIds?: string[]): Promise<Story> => {
   const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
@@ -202,7 +202,7 @@ IMPORTANT: Generate a high density of slides. Aim for a new slide every 5-10 sec
   }
 
   const response = await ai.models.generateContent({
-    model: 'gemini-3-pro-preview',
+    model: 'gemini-3-flash-preview',
     contents: {
       parts: [
         {
