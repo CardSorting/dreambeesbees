@@ -1,11 +1,11 @@
 
-import { GoogleGenAI, Type, Schema } from "@google/genai";
+import { GoogleGenAI, Type } from "@google/genai";
 import { Story } from "../types";
 import { getStyleById } from "../data/styles/registry";
 
 // --- CONSTANTS & CONFIGURATION ---
 
-const STORY_SCHEMA: Schema = {
+const STORY_SCHEMA = {
   type: Type.OBJECT,
   properties: {
     title: { type: Type.STRING, description: "A catchy title for the storybook." },
@@ -53,7 +53,7 @@ Your goal is to translate text/audio into a **Character-Driven Visual Narrative*
    - **REQUIRED**: Concrete physical scenes. If the concept is "success", show "A mountaineer planting a flag on a snowy peak, gasping for breath, sunrise hitting their face."
 
 5. **PHANTOM CONTINUITY**:
-   - Keep the main character's archetype consistent (e.g., "The Astronaut", "The Little Girl") across slides unless the story changes perspective.
+   - Keep the main character's archetype consistent (e.g., "The Astronaut", "The Little Girl") across slides unless the story change perspective.
 `;
 
 const HR_TONE_INSTRUCTION = `
@@ -65,29 +65,6 @@ The user has requested "HR Tone".
 `;
 
 // --- API HELPERS ---
-
-/**
- * Checks if the user has selected an API key via AI Studio.
- */
-export const checkApiKeySelection = async (): Promise<boolean> => {
-  const aistudio = (window as any).aistudio;
-  if (aistudio && aistudio.hasSelectedApiKey) {
-    return await aistudio.hasSelectedApiKey();
-  }
-  return false;
-};
-
-/**
- * Opens the AI Studio key selection dialog.
- */
-export const openApiKeySelection = async (): Promise<void> => {
-  const aistudio = (window as any).aistudio;
-  if (aistudio && aistudio.openSelectKey) {
-    await aistudio.openSelectKey();
-  } else {
-    console.warn("AI Studio client library not found.");
-  }
-};
 
 /**
  * Generates the story structure (text breakdown and image prompts) from the essay text.
@@ -223,6 +200,22 @@ IMPORTANT: Generate a high density of slides. Aim for a new slide every 5-10 sec
   });
 
   return parseStoryResponse(response.text);
+};
+
+// --- API KEY SELECTION HELPERS ---
+
+/**
+ * Checks if an API key has been selected using the platform helper.
+ */
+export const hasSelectedApiKey = async (): Promise<boolean> => {
+  return await (window as any).aistudio.hasSelectedApiKey();
+};
+
+/**
+ * Opens the API key selection dialog using the platform helper.
+ */
+export const openApiKeySelection = async (): Promise<void> => {
+  await (window as any).aistudio.openSelectKey();
 };
 
 // Helper to parse the JSON response

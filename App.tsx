@@ -1,7 +1,6 @@
 
 import React, { useEffect } from 'react';
 import { AppState } from './types';
-import { ApiSelectionModal } from './components/ApiSelectionModal';
 import { InputSection } from './components/InputSection';
 import { BookViewer } from './components/BookViewer';
 import { LoadingState } from './components/LoadingState';
@@ -30,10 +29,6 @@ const App: React.FC = () => {
     }
   }, [isInitialized, initialAppState, setAppState]);
 
-  const handleApiKeySuccess = () => {
-    setAppState(AppState.INPUT);
-  };
-
   if (!isInitialized) {
     return <div className="h-screen flex items-center justify-center bg-stone-50"><LoadingState status="Initializing..." /></div>;
   }
@@ -57,10 +52,6 @@ const App: React.FC = () => {
       {/* Main Content Area */}
       <main className="flex flex-col items-center justify-center min-h-[calc(100vh-4rem)]">
         
-        {appState === AppState.API_KEY_SELECT && (
-          <ApiSelectionModal onSuccess={handleApiKeySuccess} />
-        )}
-
         {appState === AppState.INPUT && (
           <div className="w-full animate-fade-in-up">
             <InputSection onSubmit={generateStory} isLoading={false} />

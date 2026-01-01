@@ -1,7 +1,6 @@
 
 import { useState, useEffect } from 'react';
 import { AppState } from '../types';
-import { checkApiKeySelection } from '../services/geminiService';
 import { initDB } from '../services/storageService';
 
 export const useAppInitialization = () => {
@@ -12,12 +11,9 @@ export const useAppInitialization = () => {
     const init = async () => {
       try {
         await initDB(); // Initialize IndexedDB
-        const hasKey = await checkApiKeySelection();
-        if (!hasKey) {
-          setInitialAppState(AppState.API_KEY_SELECT);
-        } else {
-          setInitialAppState(AppState.INPUT);
-        }
+        // For Gemini 3 Flash and current non-image tasks, 
+        // we skip the key selection modal and go directly to input.
+        setInitialAppState(AppState.INPUT);
       } catch (e) {
         console.error("Failed to initialize app", e);
         setInitialAppState(AppState.INPUT); 
