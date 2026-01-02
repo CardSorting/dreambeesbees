@@ -7,3 +7,4 @@ export * from './anime';
 export * from './global';
 export * from './corporate';
 export * from './actions';
+export * from './characters';

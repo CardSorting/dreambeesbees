@@ -8,12 +8,14 @@ import {
   traditionalCategory, 
   photographyCategory,
   corporateCategory,
-  actionsCategory
+  actionsCategory,
+  charactersCategory
 } from "./categories";
 
 export const STYLE_CATEGORIES: StyleCategory[] = [
   animeCategory,
   trendyCategory,
+  charactersCategory,
   globalCategory,
   digitalCategory,
   traditionalCategory,
